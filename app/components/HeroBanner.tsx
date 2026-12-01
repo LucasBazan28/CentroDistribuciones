@@ -3,17 +3,8 @@
 import { useState, useEffect, useCallback } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import Image from "next/image";
-
-const brands = [
-  { name: "Zoloda", logo: "/logos/LOGO-ZOLODA.png" },
-  { name: "Weg", logo: "/logos/LOGO-WEG.png" },
-  { name: "WENTINCK", logo: "/logos/LOGO-WTK.png" },
-  { name: "TECNOBOX", logo: "/logos/LOGO-TECNOBOX-RGB-VERT.png" },
-  { name: "SCAME", logo: "/logos/LOGO-SCAME.jpeg" },
-  { name: "HellermannTyton", logo: "/logos/LOGO-HELLERMANN.jpeg" },
-  { name: "TRAMONTINA", logo: "/logos/LOGO-TRAMONTINA.png" },
-  { name: "IMSA", logo: "/logos/LOGO-IMSA.jpeg" },
-];
+import Link from "next/link";
+import { BRANDS, brandHref, balancedLogoSize } from "@/app/lib/brands";
 
 const slides = [
   {
@@ -89,6 +80,9 @@ export default function HeroBanner() {
                 src={slide.image}
                 alt={slide.title || "Imagen"}
                 fill
+                sizes="100vw"
+                // First slide is the LCP element: load it right away instead of lazily
+                priority={index === 0}
                 className="object-cover"
               />
             ) : (
@@ -105,29 +99,30 @@ export default function HeroBanner() {
                   <h1 className="text-3xl font-bold text-white sm:text-4xl md:text-5xl mb-2 animate-slide-left">
                     {slide.title}
                   </h1>
-                  <p className="text-lg text-white/85 mb-8 animate-slide-right">
+                  <p className="text-base text-white/85 mb-5 animate-slide-right sm:text-lg sm:mb-8">
                     {slide.subtitle}
                   </p>
-                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-4 lg:gap-3">
-                    {brands.map((brand) => (
-                      <div
-                        key={brand.name}
-                        className="flex flex-col items-center justify-center rounded-lg bg-gray-200 backdrop-blur-sm p-4 transition-all hover:bg-gray-300"
-                      >
-                        <div className="flex h-20 w-20 items-center justify-center">
+                  {/* Side padding on mobile keeps the cards clear of the prev/next arrows */}
+                  <div className="mx-auto flex max-w-4xl flex-wrap justify-center gap-2 px-8 sm:gap-3 sm:px-10 lg:px-0">
+                    {BRANDS.map((brand) => {
+                      const size = balancedLogoSize(brand, { area: 3600, maxHeight: 44, maxWidth: 120 });
+                      return (
+                        <Link
+                          key={brand.name}
+                          href={brandHref(brand)}
+                          title={`Ver productos ${brand.name}`}
+                          className="flex h-14 w-[calc((100%-1rem)/3)] items-center justify-center rounded-lg bg-white/95 p-2 transition-all hover:-translate-y-0.5 hover:bg-white sm:h-20 sm:w-[calc((100%-3rem)/5)]"
+                        >
                           <Image
                             src={brand.logo}
                             alt={brand.name}
-                            width={80}
-                            height={80}
-                            className="object-contain"
+                            width={size.width}
+                            height={size.height}
+                            className="max-h-full max-w-full object-contain"
                           />
-                        </div>
-                        <span className="mt-2 text-xs font-medium text-primary text-center">
-                          {brand.name}
-                        </span>
-                      </div>
-                    ))}
+                        </Link>
+                      );
+                    })}
                   </div>
                 </div>
               ) : (

@@ -113,8 +113,17 @@ export default function SalesDashboardClient() {
   const inactivos = useMemo(() => clientesInactivos(ventas, clientes, ultima), [ventas, clientes, ultima])
 
   const estacionales = useMemo(() => {
-    const elegibles = ranking.ranking.filter((c) => tieneHistoria(periodo, c.id)).slice(0, 25)
-    return elegibles.map((c) => ({ cliente: c, est: estacionalidadCliente(periodo, c.id) }))
+    // Group the period's sales by client once: scanning every sale for each ranked client was O(clients × sales)
+    const porCliente = new Map<number, typeof periodo>()
+    for (const v of periodo) {
+      if (v.cliente_id == null) continue
+      const lista = porCliente.get(v.cliente_id)
+      if (lista) lista.push(v)
+      else porCliente.set(v.cliente_id, [v])
+    }
+    const ventasDe = (id: number) => porCliente.get(id) ?? []
+    const elegibles = ranking.ranking.filter((c) => tieneHistoria(ventasDe(c.id), c.id)).slice(0, 25)
+    return elegibles.map((c) => ({ cliente: c, est: estacionalidadCliente(ventasDe(c.id), c.id) }))
   }, [ranking, periodo])
 
   const itemsPeriodo = useMemo(() => filtrarItemsAnios(items, desde, hasta), [items, desde, hasta])

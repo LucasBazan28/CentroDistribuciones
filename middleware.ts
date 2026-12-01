@@ -2,6 +2,11 @@ import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
 export async function middleware(request: NextRequest) {
+  // Anonymous visitors (most of the traffic) have no Supabase session to refresh:
+  // skip the round trip to Supabase Auth that would otherwise run on every page and API call.
+  const hasSession = request.cookies.getAll().some(({ name }) => name.startsWith('sb-') && name.includes('-auth-token'))
+  if (!hasSession) return NextResponse.next()
+
   let supabaseResponse = NextResponse.next({
     request,
   })

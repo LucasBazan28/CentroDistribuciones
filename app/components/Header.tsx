@@ -1,13 +1,15 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
+import dynamic from "next/dynamic";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import Image from "next/image";
 import { createSupabaseBrowserClient } from "@/lib/supabaseBrowser";
 import { logoutUser } from "@/lib/auth";
 import { useCart } from "@/app/lib/cartContext";
 import { useExchangeRate } from "@/app/lib/exchangeRateContext";
-import CartDrawer from "./CartDrawer";
+// Only downloaded when the visitor opens the cart
+const CartDrawer = dynamic(() => import("./CartDrawer"));
 import { Phone, Mail, MapPin, Menu, X, ShoppingCart, Search, UserCircle, LogOut } from "lucide-react";
 import { CONTACT } from "@/app/lib/contact";
 import CurrencySelector from "./CurrencySelector";
@@ -24,7 +26,7 @@ export default function Header() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [isCompressed, setIsCompressed] = useState(false);
-  const [lastScrollY, setLastScrollY] = useState(0);
+  const lastScrollY = useRef(0);
   const { state: cartState } = useCart();
   const { dollarRate } = useExchangeRate();
 
@@ -49,24 +51,24 @@ export default function Header() {
     return () => subscription.unsubscribe();
   }, []);
 
+  // The last position lives in a ref: keeping it in state re-rendered the header and
+  // re-attached the listener on every scroll event. setIsCompressed bails out when unchanged.
   useEffect(() => {
-    let scrollTimeout: NodeJS.Timeout;
-
     const handleScroll = () => {
       const scrollY = window.scrollY;
 
-      if (scrollY > 150 && scrollY > lastScrollY) {
+      if (scrollY > 150 && scrollY > lastScrollY.current) {
         setIsCompressed(true);
       } else if (scrollY < 50) {
         setIsCompressed(false);
       }
 
-      setLastScrollY(scrollY);
+      lastScrollY.current = scrollY;
     };
 
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
-  }, [lastScrollY]);
+  }, []);
 
   const handleLogout = async () => {
     await logoutUser();
@@ -254,14 +256,31 @@ export default function Header() {
             )}*/}
           </div>
 
-          {/* Mobile hamburger */}
-          <button
-            className="rounded-md p-2 text-gray-700 lg:hidden"
-            onClick={() => setMenuOpen(!menuOpen)}
-            aria-label="Menú"
-          >
-            {menuOpen ? <X size={24} /> : <Menu size={24} />}
-          </button>
+          {/* Mobile cart + hamburger */}
+          <div className="flex shrink-0 items-center lg:hidden">
+            <button
+              onClick={() => {
+                setMenuOpen(false);
+                setCartOpen(!cartOpen);
+              }}
+              className="relative rounded-full p-2 text-gray-700 transition-colors hover:bg-gray-100 hover:text-primary"
+              aria-label="Carrito"
+            >
+              <ShoppingCart size={22} />
+              {cartState.items.length > 0 && (
+                <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-bold text-white">
+                  {cartState.items.length}
+                </span>
+              )}
+            </button>
+            <button
+              className="rounded-md p-2 text-gray-700"
+              onClick={() => setMenuOpen(!menuOpen)}
+              aria-label="Menú"
+            >
+              {menuOpen ? <X size={24} /> : <Menu size={24} />}
+            </button>
+          </div>
         </div>
       </nav>
 
@@ -335,15 +354,13 @@ export default function Header() {
                 Iniciar Sesión
               </a>
             )}
-            {!isProductsPage && (
-              <a
-                href="/cart?quote=true"
-                className="w-full rounded-lg bg-primary px-5 py-2.5 text-center text-sm font-semibold text-white transition-colors hover:bg-primary-dark"
-                onClick={() => setMenuOpen(false)}
-              >
-                Pedir Presupuesto
-              </a>
-            )}
+            <a
+              href="/cart?quote=true"
+              className="w-full rounded-lg bg-primary px-5 py-2.5 text-center text-sm font-semibold text-white transition-colors hover:bg-primary-dark"
+              onClick={() => setMenuOpen(false)}
+            >
+              Pedir Presupuesto
+            </a>
             {dollarRate && (
               <span className="text-sm font-semibold text-gray-700">
                 Dólar: ${dollarRate.toFixed(2)}

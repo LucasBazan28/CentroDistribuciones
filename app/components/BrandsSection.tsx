@@ -1,17 +1,29 @@
 import Image from "next/image";
 import Link from "next/link";
+import { BRANDS, brandHref, balancedLogoSize, type Brand } from "@/app/lib/brands";
 
-const brands = [
-  { name: "ZOLODA", logo: "/logos/LOGO-ZOLODA.png" },
-  //{ name: "LCT", initials: "L" },
-  { name: "WEG", logo: "/logos/LOGO-WEG.jpeg" },
-  { name: "WENTINCK", logo: "/logos/LOGO-WTK.png" },
-  { name: "TECNOBOX", logo: "/logos/LOGO-TECNOBOX-RGB-VERT.png" },
-  { name: "SCAME", logo: "/logos/LOGO-SCAME.jpeg" },
-  { name: "HELLERMANN TYTON", logo: "/logos/LOGO-HELLERMANN.jpeg" },
-  { name: "TRAMONTINA", logo: "/logos/LOGO-TRAMONTINA-fondo-blanco.jpeg" },
-  { name: "IMSA", logo: "/logos/LOGO-IMSA.jpeg" },
-];
+function BrandCard({ brand, hidden = false }: { brand: Brand; hidden?: boolean }) {
+  const size = balancedLogoSize(brand, { area: 7200, maxHeight: 64, maxWidth: 190 });
+  return (
+    <Link
+      href={brandHref(brand)}
+      aria-hidden={hidden || undefined}
+      tabIndex={hidden ? -1 : undefined}
+      title={`Ver productos ${brand.name}`}
+      className="group flex h-24 w-40 shrink-0 items-center justify-center rounded-2xl border border-gray-200 bg-white px-4 transition-all hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md focus-visible:outline-2 focus-visible:outline-primary sm:h-32 sm:w-60 sm:px-6"
+    >
+      <Image
+        src={brand.logo}
+        alt={hidden ? "" : brand.name}
+        width={size.width}
+        height={size.height}
+        // Eager: lazy-loading makes cards pop in empty as they scroll in from the edge
+        loading="eager"
+        className="h-auto max-w-full object-contain transition-transform duration-300 group-hover:scale-105"
+      />
+    </Link>
+  );
+}
 
 export default function BrandsSection() {
   return (
@@ -28,31 +40,21 @@ export default function BrandsSection() {
             CON RESPALDO TÉCNICO Y EXPERIENCIA EN PROYECTOS
           </p>
         </div>
+      </div>
 
-        <div className="grid grid-cols-2 gap-6 sm:grid-cols-3 lg:grid-cols-4">
-          {brands.map((brand) => (
-            <Link
-              key={brand.name}
-              href={`/products?brand=${encodeURIComponent(brand.name)}`}
-              className="group flex flex-col items-center justify-center rounded-xl border border-gray-200 bg-white p-8 transition-all hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md"
-            >
-              <div className="flex h-20 w-20 items-center justify-center rounded-lg bg-gray-100 text-lg font-bold text-gray-400 transition-colors group-hover:bg-primary/10 group-hover:text-primary">
-                  <Image
-                    src={brand.logo}
-                    alt={brand.name}
-                    width={80}
-                    height={80}
-                    className="object-contain"
-                  />
-              </div>
-              <span className="mt-3 text-sm font-medium text-gray-500 transition-colors group-hover:text-primary">
-                {brand.name}
-              </span>
-            </Link>
+      {/* Logo marquee: the list is rendered twice and the track moves -50%, so the loop is seamless.
+          Pauses on hover/focus; with reduced motion it becomes a horizontally scrollable row. */}
+      {/* Right padding matches the gap so both halves have the same width and the -50% loop has no jump */}
+      <div className="brands-marquee relative overflow-hidden">
+        <div className="brands-marquee-track flex w-max gap-4 py-2 pr-4 sm:gap-6 sm:pr-6">
+          {BRANDS.map((brand) => (
+            <BrandCard key={brand.name} brand={brand} />
+          ))}
+          {BRANDS.map((brand) => (
+            <BrandCard key={`${brand.name}-copy`} brand={brand} hidden />
           ))}
         </div>
       </div>
     </section>
   );
 }
-

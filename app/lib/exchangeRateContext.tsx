@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useState, ReactNode } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState, ReactNode } from "react";
 
 type Currency = "USD" | "ARS";
 
@@ -39,7 +39,7 @@ export function ExchangeRateProvider({ children }: { children: ReactNode }) {
     const fetchDollarRate = async () => {
       try {
         setLoading(true);
-        const response = await fetch("https://dolarapi.com/v1/dolares/oficial");
+        const response = await fetch("/api/dolar");
         if (!response.ok) throw new Error("Failed to fetch exchange rate");
         const data = await response.json();
         setDollarRate(data.venta);
@@ -57,12 +57,13 @@ export function ExchangeRateProvider({ children }: { children: ReactNode }) {
     fetchDollarRate();
   }, []);
 
-  const convertToARS = (usdAmount: number): number => {
+  // Helpers are memoized so consumers (product grids, cards) don't re-render on every provider render
+  const convertToARS = useCallback((usdAmount: number): number => {
     if (!dollarRate) return usdAmount;
     return usdAmount * dollarRate;
-  };
+  }, [dollarRate]);
 
-const convertCurrency = (amount: number, monedaId: number): number => {
+  const convertCurrency = useCallback((amount: number, monedaId: number): number => {
     if (!dollarRate) return amount;
 
     // Producto en ARS
@@ -80,9 +81,9 @@ const convertCurrency = (amount: number, monedaId: number): number => {
     }
 
     return amount;
-  };
+  }, [dollarRate, currency]);
 
-  const formatPriceARS = (usdAmount: number): string => {
+  const formatPriceARS = useCallback((usdAmount: number): string => {
     const arsAmount = convertToARS(usdAmount);
     const formatted = new Intl.NumberFormat("es-AR", {
       style: "currency",
@@ -91,19 +92,13 @@ const convertCurrency = (amount: number, monedaId: number): number => {
     }).format(arsAmount);
     // Replace the default ARS symbol with AR$
     return formatted.replace(/^ARS\s/, "AR$ ");
-  };
+  }, [convertToARS]);
 
-  const formatPrice = (amount: number, monedaId: number): string => {
+  const formatPrice = useCallback((amount: number, monedaId: number): string => {
     const convertedAmount = convertCurrency(
       amount,
       monedaId
     );
-      console.log("formatPrice", {
-        amount,
-        monedaId,
-        currency,
-        dollarRate
-      });
     if (currency === "USD") {
       return new Intl.NumberFormat("en-US", {
         style: "currency",
@@ -119,10 +114,15 @@ const convertCurrency = (amount: number, monedaId: number): number => {
     })
       .format(convertedAmount)
       .replace(/^ARS\s/, "AR$ ");
-  };
+  }, [convertCurrency, currency]);
+
+  const value = useMemo(
+    () => ({ dollarRate, loading, error, currency, setCurrency, convertToARS, formatPriceARS, formatPrice, convertCurrency }),
+    [dollarRate, loading, error, currency, convertToARS, formatPriceARS, formatPrice, convertCurrency]
+  );
 
   return (
-    <ExchangeRateContext.Provider value={{ dollarRate, loading, error, currency, setCurrency, convertToARS, formatPriceARS, formatPrice, convertCurrency }}>
+    <ExchangeRateContext.Provider value={value}>
       {children}
     </ExchangeRateContext.Provider>
   );

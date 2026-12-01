@@ -1,14 +1,15 @@
-import { createSupabaseServerClient } from "@/lib/supabaseServer";
+import { supabasePublic } from "@/lib/supabasePublic";
 import { Product } from "@/app/lib/types";
 import FeaturedProductsList from "./FeaturedProductsList";
 
 async function fetchFeaturedProducts(): Promise<Product[]> {
   try {
-    const supabase = await createSupabaseServerClient();
-
-    const { data, error } = await supabase
+    // Only what the cards and the cart need (was select *, which also shipped internal columns)
+    const { data, error } = await supabasePublic
       .from("articulos")
-      .select("*, categorias(nombre), imageURL")
+      .select(
+        "id, referencia, descripcion, precio_unitario, precio_venta, moneda_id, stock, unidad_medida_id, categoria_id, marca_id, grupo_descuento_id, imageURL, iva, ganancia, categorias(nombre)"
+      )
       .eq("activo", true)
       .order("created_at", { ascending: false })
       .range(0, 7);
@@ -17,7 +18,7 @@ async function fetchFeaturedProducts(): Promise<Product[]> {
       throw error;
     }
 
-    return data || [];
+    return (data as unknown as Product[]) || [];
   } catch (error) {
     console.error("Error fetching featured products:", error);
     return [];

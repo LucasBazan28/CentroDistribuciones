@@ -1,5 +1,6 @@
 "use client"
 
+import { useCallback } from "react"
 import { Product } from "@/app/lib/types"
 import { useCart } from "@/app/lib/cartContext"
 import { useExchangeRate } from "@/app/lib/exchangeRateContext"
@@ -16,10 +17,11 @@ export default function ProductGrid({ products, isLoading = false }: ProductGrid
   const { formatPrice } = useExchangeRate();
   const { addToast } = useToast();
 
-  const handleAddToCart = (product: Product) => {
+  // Stable so the memoized ProductCards don't re-render when the grid does
+  const handleAddToCart = useCallback((product: Product) => {
     addItem(product, 1);
     addToast(`${product.referencia} agregado al carrito`, "success");
-  };
+  }, [addItem, addToast]);
   if (isLoading) {
     return (
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">

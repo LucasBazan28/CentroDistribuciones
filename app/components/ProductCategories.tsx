@@ -1,7 +1,5 @@
-"use client";
-
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { supabasePublic } from "@/lib/supabasePublic";
 import {
   Cpu,
   ShieldCheck,
@@ -21,6 +19,9 @@ interface CategoryDisplay extends Category {
   color: string;
 }
 
+// Categories featured on the home, in display order
+const CATEGORY_IDS = [2, 4, 1, 14, 8, 5];
+
 const iconMap: Record<number, { icon: React.ComponentType<any>; color: string }> = {
   2: { icon: Cpu, color: "from-blue-500 to-blue-700" },
   4: { icon: ShieldCheck, color: "from-emerald-500 to-emerald-700" },
@@ -30,55 +31,24 @@ const iconMap: Record<number, { icon: React.ComponentType<any>; color: string }>
   5: { icon: Plug, color: "from-cyan-500 to-cyan-700" },
 };
 
-export default function ProductCategories() {
-  const router = useRouter();
-  const [categories, setCategories] = useState<CategoryDisplay[]>([]);
-  const [loading, setLoading] = useState(true);
+// Server component: the categories come with the (cached) page instead of a request after hydration
+export default async function ProductCategories() {
+  const { data, error } = await supabasePublic
+    .from("categorias")
+    .select("id, nombre")
+    .in("id", CATEGORY_IDS);
+  if (error) console.error("Error fetching categories:", error);
 
-  useEffect(() => {
-    const fetchCategories = async () => {
-      try {
-        const ids = "2,4,1,14,8,5";
-        const response = await fetch(`/api/categorias?ids=${ids}`);
-        if (!response.ok) throw new Error("Failed to fetch categories");
-
-        const data: Category[] = await response.json();
-
-        const displayCategories = data.map((cat) => ({
-          ...cat,
-          icon: iconMap[cat.id]?.icon || Cpu,
-          color: iconMap[cat.id]?.color || "from-gray-500 to-gray-700",
-        }));
-
-        setCategories(displayCategories);
-      } catch (error) {
-        console.error("Error fetching categories:", error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchCategories();
-  }, []);
-
-  const handleCategoryClick = (categoryName: string) => {
-    router.push(`/products?category=${encodeURIComponent(categoryName)}`);
-  };
-
-  if (loading) {
-    return (
-      <section id="categorias" className="bg-light py-20">
-        <div className="mx-auto max-w-7xl px-4">
-          <div className="mb-12 text-center">
-            <h2 className="text-3xl font-bold text-gray-900 sm:text-4xl">
-              Nuestras Categorías
-            </h2>
-          </div>
-          <div className="text-center text-gray-500">Cargando categorías...</div>
-        </div>
-      </section>
-    );
-  }
+  // Keep the curated order of CATEGORY_IDS
+  const categories: CategoryDisplay[] = CATEGORY_IDS.flatMap((id) => {
+    const cat = (data as Category[] | null)?.find((c) => c.id === id);
+    if (!cat) return [];
+    return [{
+      ...cat,
+      icon: iconMap[cat.id]?.icon || Cpu,
+      color: iconMap[cat.id]?.color || "from-gray-500 to-gray-700",
+    }];
+  });
 
   return (
     <section id="categorias" className="bg-light py-20">
@@ -94,9 +64,9 @@ export default function ProductCategories() {
 
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {categories.map((cat) => (
-            <button
+            <Link
               key={cat.id}
-              onClick={() => handleCategoryClick(cat.nombre)}
+              href={`/products?category=${encodeURIComponent(cat.nombre)}`}
               className="group relative overflow-hidden rounded-2xl bg-white p-8 shadow-sm transition-all hover:-translate-y-1 hover:shadow-lg text-left"
             >
               <div
@@ -113,7 +83,7 @@ export default function ProductCategories() {
               <span className="mt-4 inline-block text-sm font-semibold text-primary opacity-0 transition-opacity group-hover:opacity-100">
                 Ver productos &rarr;
               </span>
-            </button>
+            </Link>
           ))}
         </div>
       </div>
