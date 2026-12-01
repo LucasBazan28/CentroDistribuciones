@@ -67,3 +67,39 @@ h1, h2, h3 {
 .animate-slide-right {
   animation: slide-in-right 0.6s ease-out forwards;
 }
+
+/* Brands logo marquee (BrandsSection) */
+@keyframes brands-marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+.brands-marquee {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent);
+}
+
+.brands-marquee-track {
+  animation: brands-marquee 45s linear infinite;
+}
+
+.brands-marquee:hover .brands-marquee-track,
+.brands-marquee:focus-within .brands-marquee-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brands-marquee {
+    overflow-x: auto;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .brands-marquee-track {
+    animation: none;
+    padding-inline: 1rem;
+  }
+  /* Without movement the duplicated half is just noise */
+  .brands-marquee-track > [aria-hidden="true"] {
+    display: none;
+  }
+}
