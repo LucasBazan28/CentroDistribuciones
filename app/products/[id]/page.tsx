@@ -2,8 +2,16 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import ProductDetails from "@/app/components/ProductDetails"
 import ProductGrid from "@/app/components/ProductGrid"
-import { fetchProductById, fetchRelatedProducts } from "@/app/lib/productHelpers"
+import { fetchProductById, fetchRelatedProducts } from "@/app/lib/productQueries"
 import { ChevronLeft } from "lucide-react"
+
+// Product pages only show public data: cache each one and refresh it at most every minute
+export const revalidate = 60
+
+// No product is pre-built at deploy time; each one is rendered on its first visit and then cached.
+export async function generateStaticParams() {
+  return []
+}
 
 interface ProductPageProps {
   params: Promise<{ id: string }>

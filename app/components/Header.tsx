@@ -1,13 +1,15 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
+import dynamic from "next/dynamic";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import Image from "next/image";
 import { createSupabaseBrowserClient } from "@/lib/supabaseBrowser";
 import { logoutUser } from "@/lib/auth";
 import { useCart } from "@/app/lib/cartContext";
 import { useExchangeRate } from "@/app/lib/exchangeRateContext";
-import CartDrawer from "./CartDrawer";
+// Only downloaded when the visitor opens the cart
+const CartDrawer = dynamic(() => import("./CartDrawer"));
 import { Phone, Mail, MapPin, Menu, X, ShoppingCart, Search, UserCircle, LogOut } from "lucide-react";
 import { CONTACT } from "@/app/lib/contact";
 import CurrencySelector from "./CurrencySelector";
@@ -24,7 +26,7 @@ export default function Header() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [isCompressed, setIsCompressed] = useState(false);
-  const [lastScrollY, setLastScrollY] = useState(0);
+  const lastScrollY = useRef(0);
   const { state: cartState } = useCart();
   const { dollarRate } = useExchangeRate();
 
@@ -49,24 +51,24 @@ export default function Header() {
     return () => subscription.unsubscribe();
   }, []);
 
+  // The last position lives in a ref: keeping it in state re-rendered the header and
+  // re-attached the listener on every scroll event. setIsCompressed bails out when unchanged.
   useEffect(() => {
-    let scrollTimeout: NodeJS.Timeout;
-
     const handleScroll = () => {
       const scrollY = window.scrollY;
 
-      if (scrollY > 150 && scrollY > lastScrollY) {
+      if (scrollY > 150 && scrollY > lastScrollY.current) {
         setIsCompressed(true);
       } else if (scrollY < 50) {
         setIsCompressed(false);
       }
 
-      setLastScrollY(scrollY);
+      lastScrollY.current = scrollY;
     };
 
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
-  }, [lastScrollY]);
+  }, []);
 
   const handleLogout = async () => {
     await logoutUser();

@@ -80,6 +80,9 @@ export default function HeroBanner() {
                 src={slide.image}
                 alt={slide.title || "Imagen"}
                 fill
+                sizes="100vw"
+                // First slide is the LCP element: load it right away instead of lazily
+                priority={index === 0}
                 className="object-cover"
               />
             ) : (
