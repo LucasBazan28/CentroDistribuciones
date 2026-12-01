@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useReducer, useEffect, ReactNode } from "react";
+import React, { createContext, useCallback, useContext, useMemo, useReducer, useEffect, ReactNode } from "react";
 import { Product } from "./types";
 
 export interface CartItem extends Product {
@@ -98,24 +98,30 @@ export function CartProvider({ children }: { children: ReactNode }) {
     }
   }, [state.items]);
 
-  const addItem = (product: Product, quantity: number) => {
+  // Stable callbacks + memoized value: components that only add to the cart don't re-render when it changes
+  const addItem = useCallback((product: Product, quantity: number) => {
     dispatch({ type: "ADD_ITEM", payload: { product, quantity } });
-  };
+  }, []);
 
-  const removeItem = (productId: number) => {
+  const removeItem = useCallback((productId: number) => {
     dispatch({ type: "REMOVE_ITEM", payload: productId });
-  };
+  }, []);
 
-  const updateQuantity = (productId: number, quantity: number) => {
+  const updateQuantity = useCallback((productId: number, quantity: number) => {
     dispatch({ type: "UPDATE_QUANTITY", payload: { productId, quantity } });
-  };
+  }, []);
 
-  const clearCart = () => {
+  const clearCart = useCallback(() => {
     dispatch({ type: "CLEAR_CART" });
-  };
+  }, []);
+
+  const value = useMemo(
+    () => ({ state, addItem, removeItem, updateQuantity, clearCart }),
+    [state, addItem, removeItem, updateQuantity, clearCart]
+  );
 
   return (
-    <CartContext.Provider value={{ state, addItem, removeItem, updateQuantity, clearCart }}>
+    <CartContext.Provider value={value}>
       {children}
     </CartContext.Provider>
   );

@@ -3,6 +3,7 @@
 import { ShoppingCart } from "lucide-react"
 import { useState } from "react"
 import { Product } from "@/app/lib/types"
+import { cloudinaryImageProps } from "@/app/lib/cloudinary"
 import { useCart } from "@/app/lib/cartContext"
 import { useExchangeRate } from "@/app/lib/exchangeRateContext"
 import { useToast } from "@/app/lib/toastProvider"
@@ -62,8 +63,11 @@ export default function ProductDetails({ product }: ProductDetailsProps) {
         >
           {product.imageURL ? (
             <img
-              src={product.imageURL}
+              {...cloudinaryImageProps(product.imageURL, [640, 960, 1280])}
+              sizes="(min-width: 1024px) 600px, 100vw"
               alt={product.referencia}
+              fetchPriority="high"
+              decoding="async"
               className="h-full w-full object-cover"
             />
           ) : (

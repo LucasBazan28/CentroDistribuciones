@@ -214,7 +214,7 @@ export async function GET(request: Request) {
 
     let query = supabase
       .from("articulos")
-      .select("id, referencia, descripcion, precio_unitario, precio_venta, moneda_id, stock, unidad_medida_id, categoria_id, marca_id, grupo_descuento_id, imageURL, iva, ganancia", { count: "exact" })
+      .select("id, referencia, descripcion, precio_unitario, precio_venta, moneda_id, stock, unidad_medida_id, categoria_id, marca_id, grupo_descuento_id, imageURL, iva, ganancia")
       .eq("activo", true)
 
     // Apply filters
@@ -257,38 +257,19 @@ export async function GET(request: Request) {
 
     const filteredData = allData || []
 
-    // Fetch relations separately to avoid JOIN issues
-    const marcasMap = new Map()
-    const categoriasMap = new Map()
-    const grupoDescuentoMap = new Map()
-
-    const uniqueMarcaIds = [...new Set(filteredData.map(p => p.marca_id))]
-    const uniqueCategoriaIds = [...new Set(filteredData.map(p => p.categoria_id))]
-    const uniqueGrupoDescuentoIds = [...new Set(filteredData.map(p => p.grupo_descuento_id))]
-
-    if (uniqueMarcaIds.length > 0) {
-      const { data: marcas } = await supabase
-        .from("marcas")
-        .select("id, nombre")
-        .in("id", uniqueMarcaIds)
-      marcas?.forEach(m => marcasMap.set(m.id, m))
+    // Fetch relations separately to avoid JOIN issues; the three lookups are independent, so run them together
+    const uniqueIds = (key: "marca_id" | "categoria_id" | "grupo_descuento_id") =>
+      [...new Set(filteredData.map((p) => p[key]).filter((id) => id != null))]
+    const lookup = async (table: string, columns: string, ids: unknown[]) => {
+      if (ids.length === 0) return new Map()
+      const { data } = await supabase.from(table).select(columns).in("id", ids)
+      return new Map((data as unknown as { id: number }[] | null)?.map((r) => [r.id, r]) ?? [])
     }
-
-    if (uniqueCategoriaIds.length > 0) {
-      const { data: categorias } = await supabase
-        .from("categorias")
-        .select("id, nombre")
-        .in("id", uniqueCategoriaIds)
-      categorias?.forEach(c => categoriasMap.set(c.id, c))
-    }
-
-    if (uniqueGrupoDescuentoIds.length > 0) {
-      const { data: grupoDescuento } = await supabase
-        .from("grupo_descuento")
-        .select("id, nombre, descuento")
-        .in("id", uniqueGrupoDescuentoIds)
-      grupoDescuento?.forEach(g => grupoDescuentoMap.set(g.id, g))
-    }
+    const [marcasMap, categoriasMap, grupoDescuentoMap] = await Promise.all([
+      lookup("marcas", "id, nombre", uniqueIds("marca_id")),
+      lookup("categorias", "id, nombre", uniqueIds("categoria_id")),
+      lookup("grupo_descuento", "id, nombre, descuento", uniqueIds("grupo_descuento_id")),
+    ])
 
     // Merge relations into data
     const enrichedData = filteredData.map(item => ({
@@ -298,7 +279,10 @@ export async function GET(request: Request) {
       grupo_descuento: item.grupo_descuento_id ? grupoDescuentoMap.get(item.grupo_descuento_id) : null,
     }))
 
-    return NextResponse.json(enrichedData)
+    // Public catalog data: let the CDN serve repeat requests for a minute, then refresh in the background
+    return NextResponse.json(enrichedData, {
+      headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300" },
+    })
   } catch (error) {
     console.error("API error:", error)
     return NextResponse.json(

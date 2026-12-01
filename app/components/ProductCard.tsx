@@ -1,8 +1,10 @@
 "use client";
 
+import { memo } from "react";
 import Link from "next/link";
 import { ShoppingCart } from "lucide-react";
 import { Product } from "@/app/lib/types";
+import { cloudinaryImageProps } from "@/app/lib/cloudinary";
 
 interface ProductCardProps {
   product: Product;
@@ -25,7 +27,8 @@ function getGradientForProduct(id: number): string {
   return gradients[id % gradients.length];
 }
 
-export default function ProductCard({
+// Memoized: grids render dozens of cards and the parent re-renders on every filter/scroll change.
+function ProductCard({
   product,
   onAddToCart,
   formatPrice,
@@ -40,8 +43,11 @@ export default function ProductCard({
       >
         {product.imageURL ? (
           <img
-            src={product.imageURL}
+            {...cloudinaryImageProps(product.imageURL, [320, 480, 640])}
+            sizes="(min-width: 1024px) 16vw, (min-width: 640px) 33vw, 50vw"
             alt={product.referencia}
+            loading="lazy"
+            decoding="async"
             className="h-full w-full object-cover"
           />
         ) : (
@@ -96,3 +102,5 @@ export default function ProductCard({
     </div>
   );
 }
+
+export default memo(ProductCard);

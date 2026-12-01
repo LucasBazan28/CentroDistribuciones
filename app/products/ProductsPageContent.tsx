@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState, useMemo } from "react"
+import { useEffect, useState, useMemo, useRef } from "react"
 import { useSearchParams } from "next/navigation"
 import SearchBar from "@/app/components/SearchBar"
 import FilterPanel, { FilterState } from "@/app/components/FilterPanel"
@@ -21,6 +21,9 @@ export default function ProductsPage() {
   const [categories, setCategories] = useState<Category[]>([])
   const [brands, setBrands] = useState<Brand[]>([])
   const [searchTerm, setSearchTerm] = useState("")
+  // Search term the catalog currently loaded (or loading) was fetched with. Both effects below
+  // used to download the whole catalog on mount; this lets the second one skip that duplicate.
+  const loadedSearch = useRef<string | null>(null)
   const [filters, setFilters] = useState<FilterState>({
     categories: [],
     brands: [],
@@ -42,13 +45,12 @@ export default function ProductsPage() {
   useEffect(() => {
     setIsLoadingAll(true)
 
-    const loadProducts = async () => {
-      // Get search term from URL first
-      const searchParam = searchParams.get("search")
-      if (searchParam !== null) {
-        setSearchTerm(searchParam)
-      }
+    // Get search term from URL first
+    const searchParam = searchParams.get("search")
+    setSearchTerm(searchParam || "")
+    loadedSearch.current = searchParam || ""
 
+    const loadProducts = async () => {
       // Pass search term to fetch function
       const products = await fetchAllProducts((products) => {
         // Update UI with progress
@@ -101,9 +103,13 @@ export default function ProductsPage() {
 
   // Refetch products when search term changes (with debounce)
   useEffect(() => {
-    setIsLoadingAll(true)
+    if (searchTerm === loadedSearch.current) return
 
     const timer = setTimeout(async () => {
+      // Marked only when the debounce fires: on mount this effect first sees the initial "" before
+      // the URL's search term lands, and that intermediate value must not count as loaded
+      loadedSearch.current = searchTerm
+      setIsLoadingAll(true)
       const products = await fetchAllProducts((products) => {
         setAllProducts(products)
         const { categories, brands } = extractFilters(products)
