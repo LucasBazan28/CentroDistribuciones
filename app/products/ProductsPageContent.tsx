@@ -8,8 +8,8 @@ import ProductGrid from "@/app/components/ProductGrid"
 import { useExchangeRate } from "@/app/lib/exchangeRateContext"
 
 import { ChevronUp, Loader } from "lucide-react"
-import { fetchAllProducts, extractFilters } from "@/app/lib/productHelpers"
-import { Product, Category, Brand } from "@/app/lib/types"
+import { fetchAllProducts, extractFilters, categoryKey } from "@/app/lib/productHelpers"
+import { Product, Brand } from "@/app/lib/types"
 import { findBrandByFilterName } from "@/app/lib/brands"
 import { CONTACT } from "@/app/lib/contact"
 
@@ -18,7 +18,7 @@ export default function ProductsPage() {
   const { convertToARS } = useExchangeRate()
   const [allProducts, setAllProducts] = useState<Product[]>([])
   const [isLoadingAll, setIsLoadingAll] = useState(false)
-  const [categories, setCategories] = useState<Category[]>([])
+  const [categories, setCategories] = useState<{ id: string; nombre: string }[]>([])
   const [brands, setBrands] = useState<Brand[]>([])
   const [searchTerm, setSearchTerm] = useState("")
   // Search term the catalog currently loaded (or loading) was fetched with. Both effects below
@@ -84,12 +84,12 @@ export default function ProductsPage() {
 
         if (categoryParam) {
           const matchingCategory = extractedCategories.find(
-            (c) => c.nombre.toLowerCase() === categoryParam.toLowerCase()
+            (c) => c.id === categoryKey(categoryParam)
           )
           if (matchingCategory) {
             setFilters((prev) => ({
               ...prev,
-              categories: [matchingCategory.id.toString()],
+              categories: [matchingCategory.id],
             }))
           }
         }
@@ -140,7 +140,8 @@ export default function ProductsPage() {
       }
 
       // Category filter - show all if no categories selected
-      if (filters.categories.length > 0 && (!product.categoria_id || !filters.categories.includes(product.categoria_id.toString()))) {
+      // Matched by name, so a category that exists once per brand shows the products of every brand
+      if (filters.categories.length > 0 && (!product.categorias?.nombre || !filters.categories.includes(categoryKey(product.categorias.nombre)))) {
         return false
       }
 

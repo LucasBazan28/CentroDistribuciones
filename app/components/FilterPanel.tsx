@@ -12,7 +12,8 @@ export interface FilterState {
 }
 
 interface FilterPanelProps {
-  categories: Array<{ id: number; nombre: string }>
+  /** id is the merged category key (see categoryKey), not a categorias.id */
+  categories: Array<{ id: string; nombre: string }>
   brands: Array<{ id: number; nombre: string }>
   filters: FilterState
   onFilterChange: (filters: FilterState) => void
@@ -134,8 +135,8 @@ export default function FilterPanel({
               <label key={cat.id} className="flex items-center gap-3 cursor-pointer">
                 <input
                   type="checkbox"
-                  checked={filters.categories.includes(cat.id.toString())}
-                  onChange={() => handleCategoryChange(cat.id.toString())}
+                  checked={filters.categories.includes(cat.id)}
+                  onChange={() => handleCategoryChange(cat.id)}
                   className="h-4 w-4 rounded border-gray-300 text-primary"
                 />
                 <span className="text-sm text-gray-600">{cat.nombre}</span>
