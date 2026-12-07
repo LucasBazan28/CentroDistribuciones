@@ -51,15 +51,27 @@ export async function fetchAllProducts(onProgress?: (products: any[]) => void, s
 }
 
 /**
- * Extracts unique categories and brands from a list of products
+ * Key that identifies a category in the filters by its name. Categories belong to a brand, so the
+ * same category can exist once per brand ("Interruptores y Diferenciales" for ZOLODA and for WEG):
+ * the filters merge them into one entry that matches every product of that category, whatever its brand.
+ * Case, accents and extra spaces are ignored.
+ */
+export function categoryKey(nombre: string) {
+  return nombre.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().replace(/\s+/g, " ").toLowerCase()
+}
+
+/**
+ * Extracts unique categories (merged by name, see categoryKey) and brands from a list of products
  */
 export function extractFilters(products: any[]) {
-  const categoriesMap = new Map<number, string>()
+  const categoriesMap = new Map<string, string>()
   const brandsMap = new Map<number, string>()
 
   products.forEach((product) => {
-    if (product.categorias?.nombre && product.categoria_id) {
-      categoriesMap.set(product.categoria_id, product.categorias.nombre)
+    const nombre = product.categorias?.nombre?.trim()
+    if (nombre) {
+      const key = categoryKey(nombre)
+      if (!categoriesMap.has(key)) categoriesMap.set(key, nombre)
     }
     if (product.marcas?.nombre && product.marca_id) {
       brandsMap.set(product.marca_id, product.marcas.nombre)
